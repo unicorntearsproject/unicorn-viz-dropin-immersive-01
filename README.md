@@ -1,4 +1,4 @@
-# immersive-01 — Unicorn Viz effect pack
+# effects-immersive — Unicorn Viz effect pack
 
 **Version 0.10.3**
 
@@ -8,7 +8,8 @@ Enveloping, hypnotic depth visuals for
 
 ## Effects
 - **Tunnel** — classic infinite tunnel
-- **Wormhole** — lensed spiral corridor
+- **Wormhole** — an audio-reactive crystal lattice spinning a refractive core,
+  painted with prism facets, laser arcs and electric haze
 - **Cathedral of Bass** — layered, room-shaking flight down an infinite nave:
   a fly-through corridor with bass-flexing arch pillars, a pulsing core light,
   treble godrays, and beat-fired shockwave rings — the whole frame recoils on the
