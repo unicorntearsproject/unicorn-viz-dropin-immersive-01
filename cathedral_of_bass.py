@@ -130,6 +130,10 @@ class CathedralOfBass(BaseEffect):
     NAME = "Cathedral of Bass"
     AUTHOR = "unicorn-viz"
     TAGS = ['immersive', 'bass', 'shader', 'raver', 'cathedral', 'hard']
+    # Dominant term: z = depth - iTime * (1.2 + iSpeed).  The god rays,
+    # twist and shake use plain iTime and still step on a speed change.
+    SPEED_TIME_BIAS = 1.2
+    SPEED_TIME_SCALE = 1.0
     PING_PONG_FRIENDS = [
         # Immersive / cosmic neighbours
         'Wormhole',

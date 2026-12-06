@@ -1,6 +1,6 @@
 # immersive-01 — Unicorn Viz effect pack
 
-**Version 0.10.1**
+**Version 0.10.2**
 
 
 Enveloping, hypnotic depth visuals for
@@ -19,6 +19,10 @@ Each effect subclasses `unicornviz.effects.base.BaseEffect` and is auto-discover
 
 ## Changelog
 
+- **0.10.2** — Cathedral of Bass: the flight down the nave stays continuous
+  when the speed changes (it declares its `iTime * (1.2 + iSpeed)` phase for
+  core's `apply_speed`).  The god rays, twist and shake run on plain `iTime`
+  and still step (audit 2026-11-26 P2-1).
 - **0.10.1** — Tunnel no longer crashes every frame it is on screen. It wrote
   a `iMid` uniform that the shader stopped using when the hue phase moved to
   CPU integration, so GLSL optimised the declaration away and moderngl never
