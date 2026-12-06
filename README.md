@@ -1,6 +1,6 @@
 # immersive-01 — Unicorn Viz effect pack
 
-**Version 0.10.2**
+**Version 0.10.3**
 
 
 Enveloping, hypnotic depth visuals for
@@ -19,6 +19,10 @@ Each effect subclasses `unicornviz.effects.base.BaseEffect` and is auto-discover
 
 ## Changelog
 
+- **0.10.3** — Cathedral of Bass: the god rays, twist and shake no longer
+  step when the speed changes.  They run on a clock integrated in `update()`
+  that core's speed rescale leaves alone; at a constant speed the picture is
+  byte-identical (audit 2026-11-26 P2-1).
 - **0.10.2** — Cathedral of Bass: the flight down the nave stays continuous
   when the speed changes (it declares its `iTime * (1.2 + iSpeed)` phase for
   core's `apply_speed`).  The god rays, twist and shake run on plain `iTime`

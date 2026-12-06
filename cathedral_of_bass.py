@@ -52,6 +52,7 @@ uniform float iBloom;
 uniform float iShakeGain;
 uniform float iHue;        // palette offset
 uniform float iTwist;      // corridor roll
+uniform float iPhase;      // CPU-integrated clock for the speed-free motion
 in  vec2 v_uv;
 out vec4 fragColor;
 
@@ -60,9 +61,9 @@ vec3 pal(float t) {
 }
 
 // Layered corridor scene sampled at aspect-corrected, centred point p.
-vec3 scene(vec2 p, float t) {
+vec3 scene(vec2 p, float t, float ph) {
     float r = length(p) + 1e-4;
-    float a = atan(p.y, p.x) + iTwist * sin(t * 0.2);
+    float a = atan(p.y, p.x) + iTwist * sin(ph * 0.2);
     float depth = 1.0 / r;                    // large near the vanishing point
     float z = depth * 1.2 - t * (1.2 + iSpeed);
     vec3 col = vec3(0.0);
@@ -83,7 +84,7 @@ vec3 scene(vec2 p, float t) {
     col += vec3(1.0, 0.9, 0.8) * exp(-r * 6.0) * (1.4 + iBass * 3.2);
 
     // Godray streaks from centre, treble-lit.
-    float rays = pow(0.5 + 0.5 * sin(a * 16.0 + t * 2.0), 6.0);
+    float rays = pow(0.5 + 0.5 * sin(a * 16.0 + ph * 2.0), 6.0);
     col += pal(0.6) * rays * smoothstep(0.0, 0.6, r)
            * smoothstep(1.1, 0.4, r) * (0.15 + iTreble * 0.7);
     return col;
@@ -93,10 +94,11 @@ void main() {
     vec2 uv = v_uv * 2.0 - 1.0;
     uv.x *= iResolution.x / iResolution.y;
     float t = iTime;
+    float ph = iPhase;
 
     // Room shake: high-frequency beat recoil + bass zoom punch.
     float sh = iShake * iShakeGain;
-    vec2 shake = vec2(sin(t * 63.0), cos(t * 57.0)) * sh * 0.06;
+    vec2 shake = vec2(sin(ph * 63.0), cos(ph * 57.0)) * sh * 0.06;
     float zoom = 1.0 - (iBass * 0.10 + iShake * 0.18) * iIntensity;
     vec2 p = uv * zoom + shake;
 
@@ -104,9 +106,9 @@ void main() {
     float ca = (0.004 + sh * 0.02) * (0.5 + length(p));
     vec2 dir = normalize(p + 1e-4);
     vec3 col;
-    col.r = scene(p + dir * ca, t).r;
-    col.g = scene(p, t).g;
-    col.b = scene(p - dir * ca, t).b;
+    col.r = scene(p + dir * ca, t, ph).r;
+    col.g = scene(p, t, ph).g;
+    col.b = scene(p - dir * ca, t, ph).b;
 
     // Beat shockwave ring expanding outward.
     float ring = max(0.0, sin(length(uv) * 14.0 - iFlash * 10.0));
@@ -130,8 +132,10 @@ class CathedralOfBass(BaseEffect):
     NAME = "Cathedral of Bass"
     AUTHOR = "unicorn-viz"
     TAGS = ['immersive', 'bass', 'shader', 'raver', 'cathedral', 'hard']
-    # Dominant term: z = depth - iTime * (1.2 + iSpeed).  The god rays,
-    # twist and shake use plain iTime and still step on a speed change.
+    # The flight: z = depth - iTime * (1.2 + iSpeed).  The god rays, twist
+    # and shake never scaled with speed; they run on iPhase, a clock
+    # integrated in update() that apply_speed's time rescale leaves alone,
+    # so a speed change no longer steps them (audit 2026-11-26 P2-1).
     SPEED_TIME_BIAS = 1.2
     SPEED_TIME_SCALE = 1.0
     PING_PONG_FRIENDS = [
@@ -170,11 +174,15 @@ class CathedralOfBass(BaseEffect):
         self._treble = 0.0
         self._shake = 0.0
         self._flash = 0.0
+        # Starts where iTime starts and ticks at the same 1 s/s, so at a
+        # constant speed the picture is exactly what plain iTime drew.
+        self._phase = self.time
         self._prog = self._make_program(_VERT, _FRAG)
         self._vao, self._vbo = self._fullscreen_quad()
 
     def update(self, dt: float, audio: AudioData) -> None:
         super().update(dt, audio)
+        self._phase += dt
         self._bass = audio.bass_n
         self._mid = audio.mid_n
         self._treble = audio.treble_n
@@ -204,6 +212,7 @@ class CathedralOfBass(BaseEffect):
         p["iShakeGain"].value = self.parameters["shake_gain"]
         p["iHue"].value = self.parameters["hue"]
         p["iTwist"].value = self.parameters["twist"]
+        p["iPhase"].value = self._phase
         self._vao.render(moderngl.TRIANGLE_STRIP)
 
     def destroy(self) -> None:
